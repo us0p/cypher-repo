@@ -4,6 +4,7 @@
     <div class="brand">CYPHER<small>Nexus Corp · terminal de emergência</small><span class="badge" id="presBadge" hidden>Apresentação</span></div>
     <div class="tools">
       <button id="bPause" type="button" hidden>Pausar (P)</button>
+      <button id="bVoz" type="button" aria-pressed="true">Voz: ligada</button>
       <button id="bSom" type="button" aria-pressed="true">Som: ligado</button>
       <button id="bTrilha" type="button" aria-pressed="true">Trilha: ligada</button>
     </div>
@@ -17,14 +18,14 @@
     <h1>CYPHER</h1>
     <p class="dim" style="margin-top:6px">O Código da Lógica</p>
     <div class="lore">
-      <p>Os alarmes do painel central piscam em vermelho. O grupo NullSet injetou um Protocolo de Colapso Lógico, que corrompe as tabelas booleanas e as matrizes dos servidores. Em 60 minutos de relógio, o Core principal sofre um buffer overflow e, nesta história, os data centers do mundo apagam.</p>
+      <p>Os alarmes do painel central piscam em vermelho. O grupo NullSet injetou um Protocolo de Colapso Lógico, que corrompe as tabelas booleanas e as matrizes dos servidores. Em 15 minutos de relógio, o Core principal sofre um buffer overflow e, nesta história, os data centers do mundo apagam.</p>
       <p>Você é o administrador de sistemas sênior de plantão, sozinho no terminal de emergência. São três setores e nove nós comprometidos; cada um só volta ao ar com a matemática certa.</p>
     </div>
     <p class="kick" style="margin-top:8px">Escolha a dificuldade e comece</p>
     <div class="diff">
-      <button class="go" type="button" data-d="0">Fácil<small>relógio dura 15 min reais · erro −1 min</small></button>
-      <button class="go" type="button" data-d="1">Médio<small>relógio dura 9 min reais · erro −2 min</small></button>
-      <button class="go" type="button" data-d="2">Difícil<small>relógio dura 6 min reais · erro −3 min</small></button>
+      <button class="go" type="button" data-d="0">Fácil<small>relógio dura 15 min reais · erro −30s</small></button>
+      <button class="go" type="button" data-d="1">Médio<small>relógio dura 15 min reais · erro −60s</small></button>
+      <button class="go" type="button" data-d="2">Difícil<small>relógio dura 15 min reais · erro −90s</small></button>
     </div>
     <div class="opts">
       <label class="chk" for="pres"><input type="checkbox" id="pres"><span>Modo apresentação <span class="dim">· relógio começa pausado, letras maiores, atalhos para pular e voltar nós. Não conta no placar.</span></span></label>
@@ -41,6 +42,7 @@
         <li>Ao acertar, a resolução comentada mostra o passo a passo com os números da sua partida.</li>
         <li>A calculadora aceita + − * / ^ ( ), fatorial (5!), raiz (sqrt), ln, log, C(n;k) e A(n;k). Decimais com vírgula ou ponto.</li>
         <li>Atalhos: C abre a calculadora, M liga ou desliga o som. No modo apresentação: P pausa, N avança, B volta e S mostra a resolução.</li>
+        <li>O hacker NullSet se comunica ao vivo pelo chat lateral e por voz insultando suas decisões. Você pode desativar a voz a qualquer momento no topo.</li>
       </ul>
     </details>
   </div>
@@ -58,37 +60,82 @@
 </section>
 
 <section id="s-game" hidden>
-  <div class="top">
-    <div><div id="ph" class="kick"></div><div id="codeLbl" class="dim"></div></div>
-    <div id="clock" role="timer" aria-label="Tempo restante">60:00</div>
-  </div>
-  <div id="bar"></div>
-  <div id="log" aria-live="polite"></div>
-  <div class="card" id="node">
-    <h2 id="h"></h2>
-    <p class="sc" id="sc"></p>
-    <div id="extra"></div>
-    <div id="chart"></div>
-    <p class="q" id="q"></p>
-    <div id="box"></div>
-    <div id="fb" aria-live="polite"></div>
-    <div class="row acts">
-      <button type="button" id="hb"></button>
-      <button type="button" id="cb" aria-expanded="false">Calculadora (C)</button>
-      <button type="button" id="sb" hidden></button>
-      <button type="button" id="pv" hidden>Nó anterior</button>
-      <button type="button" class="go" id="nx" hidden>Próximo nó</button>
+  <!-- Barra fixa com contagem regressiva e progresso -->
+  <div class="game-hud" id="gameHud">
+    <div class="hud-top">
+      <div class="hud-info">
+        <div id="ph" class="kick"></div>
+        <div id="codeLbl" class="dim"></div>
+      </div>
+      <div class="hud-clock-wrap">
+        <div id="clock" role="timer" aria-label="Tempo restante">15:00</div>
+        <span class="clock-tag">CONTAGEM REGRESSIVA</span>
+      </div>
     </div>
-    <div id="hintTxt" class="hint" hidden></div>
-    <div id="sol" class="sol" hidden></div>
+    <div id="bar"></div>
   </div>
-  <div class="card" id="calc" hidden>
-    <label for="ci" class="dim">Calculadora · Enter guarda o resultado; toque num resultado guardado para colar no campo de resposta.</label>
-    <input type="text" id="ci" autocomplete="off" spellcheck="false" inputmode="text" placeholder="ex.: 2*3^5, C(6;2), 1-(0,95)^4">
-    <div id="res"></div>
-    <div id="hist"></div>
+
+  <div class="game-layout">
+    <!-- Coluna Principal do Jogo -->
+    <div class="game-main">
+      <div id="log" aria-live="polite"></div>
+      <div class="card" id="node">
+        <h2 id="h"></h2>
+        <p class="sc" id="sc"></p>
+        <div id="extra"></div>
+        <div id="chart"></div>
+        <p class="q" id="q"></p>
+        <div id="box"></div>
+        <div id="fb" aria-live="polite"></div>
+        <div class="row acts">
+          <button type="button" id="hb"></button>
+          <button type="button" id="cb" aria-expanded="false">Calculadora (C)</button>
+          <button type="button" id="sb" hidden></button>
+          <button type="button" id="pv" hidden>Nó anterior</button>
+          <button type="button" class="go" id="nx" hidden>Próximo nó</button>
+        </div>
+        <div id="hintTxt" class="hint" hidden></div>
+        <div id="sol" class="sol" hidden></div>
+      </div>
+      <div class="card" id="calc" hidden>
+        <label for="ci" class="dim">Calculadora · Enter guarda o resultado; toque num resultado guardado para colar no campo de resposta.</label>
+        <input type="text" id="ci" autocomplete="off" spellcheck="false" inputmode="text" placeholder="ex.: 2*3^5, C(6;2), 1-(0,95)^4">
+        <div id="res"></div>
+        <div id="hist"></div>
+      </div>
+      <p id="keys" class="dim keys" hidden>Atalhos do modo apresentação: P pausar · N próximo nó · B nó anterior · S resolução · C calculadora · M som</p>
+    </div>
+
+    <!-- Coluna Lateral: Chat do Hacker NullSet -->
+    <aside class="hacker-aside" id="hackerAside">
+      <div class="card hacker-card">
+        <div class="hacker-hdr">
+          <div class="hacker-title">
+            <span class="live-dot" aria-hidden="true"></span>
+            <b>NULLSET</b>
+            <small>v4.0.9 // HOSTIL</small>
+          </div>
+          <span class="threat-tag">INVASÃO ATIVA</span>
+        </div>
+        <div class="hacker-meta">
+          <span>ALVO: <b>CORE PRINCIPAL</b></span>
+          <span>STATUS: <b class="corrupt-txt" id="threatStatus">INFECTANDO</b></span>
+        </div>
+        <div class="hacker-chat" id="hackerChat" role="log" aria-label="Canal de comunicação do hacker">
+          <!-- Mensagens dinâmicas do hacker -->
+        </div>
+        <div class="hacker-threat">
+          <div class="threat-lbl">
+            <span>PRESSÃO DO SISTEMA</span>
+            <span id="threatPct">85%</span>
+          </div>
+          <div class="threat-bar">
+            <div class="threat-fill" id="threatFill" style="width:85%"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
   </div>
-  <p id="keys" class="dim keys" hidden>Atalhos do modo apresentação: P pausar · N próximo nó · B nó anterior · S resolução · C calculadora · M som</p>
 </section>
 
 <section id="s-end" hidden>
