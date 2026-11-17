@@ -159,6 +159,7 @@ window.CYPHER = { get G() { return G; }, C };
 function show(id) {
   ['s-start', 's-phase', 's-game', 's-end'].forEach(x => { $('#' + x).hidden = x !== id; });
   if (G) G.scr = id.slice(2);
+  document.body.classList.toggle('playing', id === 's-game');
   updTools();
   window.scrollTo(0, 0);
 }
@@ -579,7 +580,7 @@ $('#bSave').onclick = () => {
 $('#nm').onkeydown = e => { if (e.key === 'Enter' && !$('#bSave').disabled) $('#bSave').click(); };
 $('#again').onclick = () => start(G.d, '', G.pres);
 $('#same').onclick = () => start(G.d, G.code, G.pres);
-$('#home').onclick = () => { $('#code').value = ''; document.documentElement.classList.remove('pres'); G = null; show('s-start'); };
+$('#home').onclick = () => { $('#code').value = ''; document.documentElement.classList.remove('pres'); document.body.classList.remove('playing'); G = null; show('s-start'); };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.matches('input[type=text],textarea')) return;
