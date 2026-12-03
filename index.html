@@ -29,7 +29,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;bac
 main.shake{animation:shake .35s}
 @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 
-.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px;transition:max-width .2s ease}
+body.playing .wrap{max-width:1220px}
 .hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:18px}
 .hdr .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-block:10px}
 .brand{font:700 1.05rem/1 var(--f-display);letter-spacing:.18em}
@@ -79,20 +80,59 @@ details ul{margin:8px 0 0;padding-left:1.2em;color:var(--mute);font-size:.88rem}
 .sc-t th,.sc-t td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
 .sc-t th{color:var(--mute);font-weight:400}
 
-/* tela de jogo */
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:10px}
-.top>div:first-child{min-width:0;flex:1}
-#clock{flex:none;white-space:nowrap;font:700 3.4rem/1 var(--f-display);color:var(--amber);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+/* tela de jogo: barra fixa HUD e layout com chat hacker na lateral */
+#s-game{width:100%}
+.game-hud{position:sticky;top:48px;z-index:30;background:rgba(17,10,12,.97);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 0 8px;margin-bottom:16px}
+.hud-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.hud-info{min-width:0;flex:1}
+.hud-clock-wrap{display:flex;flex-direction:column;align-items:flex-end}
+.clock-tag{font:600 .62rem var(--f-mono);letter-spacing:.12em;color:var(--mute)}
+#clock{flex:none;white-space:nowrap;font:700 2.8rem/1 var(--f-display);color:var(--amber);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #clock.low{color:var(--red)}
 #clock.crit{color:var(--red);animation:blink 1s steps(2) infinite}
 #clock.paused{opacity:.45}
 @keyframes blink{50%{opacity:.4}}
-#bar{display:flex;gap:4px;margin-bottom:12px}
+#bar{display:flex;gap:4px;margin-bottom:4px}
 #bar i{flex:1;height:6px;background:var(--line);border-radius:2px;display:block}
 #bar i.gap{margin-left:8px}
 #bar i.d{background:var(--cyan)} #bar i.n{background:var(--amber)} #bar i.s{background:var(--mute)}
 #bar.jump i{cursor:pointer;height:10px}
-#log{background:var(--term);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:.78rem;line-height:1.5;min-height:6.4em;margin-bottom:14px;overflow:hidden}
+
+.game-layout{display:flex;gap:24px;align-items:flex-start;justify-content:center}
+.game-main{flex:1;max-width:760px;min-width:0}
+
+/* painel do hacker na lateral direita */
+.hacker-aside{width:340px;flex-shrink:0;position:sticky;top:76px}
+.hacker-card{background:#0e0608;border:1px solid #4d1a24;border-radius:10px;padding:14px;box-shadow:0 0 20px rgba(255,92,108,.08)}
+.hacker-hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3b171f;padding-bottom:10px;margin-bottom:10px}
+.hacker-title{display:flex;align-items:center;gap:8px;font:700 .9rem var(--f-display);color:var(--red);letter-spacing:.08em}
+.hacker-title small{display:block;font:400 .65rem var(--f-mono);color:var(--mute)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:pulse-red 1.2s infinite}
+@keyframes pulse-red{0%,100%{opacity:1}50%{opacity:.3}}
+.threat-tag{font:700 .62rem var(--f-mono);background:rgba(255,92,108,.16);color:var(--red);border:1px solid var(--red);border-radius:4px;padding:2px 6px;letter-spacing:.08em}
+.hacker-meta{display:flex;justify-content:space-between;font-size:.7rem;color:var(--mute);margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #30141a}
+.corrupt-txt{color:var(--amber);animation:blink 1.4s steps(2) infinite}
+.hacker-chat{display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;padding-right:4px;margin-bottom:12px;font-size:.78rem;line-height:1.4}
+.hacker-chat::-webkit-scrollbar{width:4px}
+.hacker-chat::-webkit-scrollbar-thumb{background:#4d1a24;border-radius:2px}
+.hmsg{background:rgba(255,92,108,.08);border:1px solid rgba(255,92,108,.22);border-left:3px solid var(--red);border-radius:6px;padding:8px 10px;animation:fadein .2s ease-out}
+.hmsg.voice-played{border-left-color:var(--amber)}
+.hmsg .htime{font-size:.65rem;color:var(--mute);display:flex;justify-content:space-between;margin-bottom:3px}
+.hmsg .htime b{color:var(--red)}
+.hmsg .htxt{color:#fbe4e6;word-break:break-word}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.hacker-threat{background:rgba(0,0,0,.3);border-radius:6px;padding:8px}
+.threat-lbl{display:flex;justify-content:space-between;font-size:.68rem;font-weight:700;color:var(--mute);margin-bottom:4px}
+.threat-lbl span:last-child{color:var(--red)}
+.threat-bar{height:6px;background:#241216;border-radius:3px;overflow:hidden}
+.threat-fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--red));border-radius:3px;transition:width .4s ease}
+
+@media (max-width:960px){
+  .game-layout{flex-direction:column;align-items:stretch}
+  .hacker-aside{width:100%;position:static;margin-top:16px}
+}
+
+#log{background:var(--term);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:.78rem;line-height:1.5;min-height:5.4em;margin-bottom:14px;overflow:hidden}
 .ln b{font-weight:700}
 .ln.nul b{color:var(--red)} .ln.sys b{color:var(--cyan)} .ln.alr b{color:var(--amber)} .ln.ok b{color:var(--cyan)}
 .ln.nul span{color:#f4c7c7}
@@ -205,6 +245,7 @@ table.tt th.m{color:var(--amber)} table.tt td.t{color:var(--cyan)} table.tt td.f
     <div class="brand">CYPHER<small>Nexus Corp · terminal de emergência</small><span class="badge" id="presBadge" hidden>Apresentação</span></div>
     <div class="tools">
       <button id="bPause" type="button" hidden>Pausar (P)</button>
+      <button id="bVoz" type="button" aria-pressed="true">Voz: ligada</button>
       <button id="bSom" type="button" aria-pressed="true">Som: ligado</button>
       <button id="bTrilha" type="button" aria-pressed="true">Trilha: ligada</button>
     </div>
@@ -218,14 +259,14 @@ table.tt th.m{color:var(--amber)} table.tt td.t{color:var(--cyan)} table.tt td.f
     <h1>CYPHER</h1>
     <p class="dim" style="margin-top:6px">O Código da Lógica</p>
     <div class="lore">
-      <p>Os alarmes do painel central piscam em vermelho. O grupo NullSet injetou um Protocolo de Colapso Lógico, que corrompe as tabelas booleanas e as matrizes dos servidores. Em 60 minutos de relógio, o Core principal sofre um buffer overflow e, nesta história, os data centers do mundo apagam.</p>
+      <p>Os alarmes do painel central piscam em vermelho. O grupo NullSet injetou um Protocolo de Colapso Lógico, que corrompe as tabelas booleanas e as matrizes dos servidores. Em 15 minutos de relógio, o Core principal sofre um buffer overflow e, nesta história, os data centers do mundo apagam.</p>
       <p>Você é o administrador de sistemas sênior de plantão, sozinho no terminal de emergência. São três setores e nove nós comprometidos; cada um só volta ao ar com a matemática certa.</p>
     </div>
     <p class="kick" style="margin-top:8px">Escolha a dificuldade e comece</p>
     <div class="diff">
-      <button class="go" type="button" data-d="0">Fácil<small>relógio dura 15 min reais · erro −1 min</small></button>
-      <button class="go" type="button" data-d="1">Médio<small>relógio dura 9 min reais · erro −2 min</small></button>
-      <button class="go" type="button" data-d="2">Difícil<small>relógio dura 6 min reais · erro −3 min</small></button>
+      <button class="go" type="button" data-d="0">Fácil<small>relógio dura 15 min reais · erro −30s</small></button>
+      <button class="go" type="button" data-d="1">Médio<small>relógio dura 15 min reais · erro −60s</small></button>
+      <button class="go" type="button" data-d="2">Difícil<small>relógio dura 15 min reais · erro −90s</small></button>
     </div>
     <div class="opts">
       <label class="chk" for="pres"><input type="checkbox" id="pres"><span>Modo apresentação <span class="dim">· relógio começa pausado, letras maiores, atalhos para pular e voltar nós. Não conta no placar.</span></span></label>
@@ -242,6 +283,7 @@ table.tt th.m{color:var(--amber)} table.tt td.t{color:var(--cyan)} table.tt td.f
         <li>Ao acertar, a resolução comentada mostra o passo a passo com os números da sua partida.</li>
         <li>A calculadora aceita + − * / ^ ( ), fatorial (5!), raiz (sqrt), ln, log, C(n;k) e A(n;k). Decimais com vírgula ou ponto.</li>
         <li>Atalhos: C abre a calculadora, M liga ou desliga o som. No modo apresentação: P pausa, N avança, B volta e S mostra a resolução.</li>
+        <li>O hacker NullSet se comunica ao vivo pelo chat lateral e por voz insultando suas decisões. Você pode desativar a voz a qualquer momento no topo.</li>
       </ul>
     </details>
   </div>
@@ -259,37 +301,82 @@ table.tt th.m{color:var(--amber)} table.tt td.t{color:var(--cyan)} table.tt td.f
 </section>
 
 <section id="s-game" hidden>
-  <div class="top">
-    <div><div id="ph" class="kick"></div><div id="codeLbl" class="dim"></div></div>
-    <div id="clock" role="timer" aria-label="Tempo restante">60:00</div>
-  </div>
-  <div id="bar"></div>
-  <div id="log" aria-live="polite"></div>
-  <div class="card" id="node">
-    <h2 id="h"></h2>
-    <p class="sc" id="sc"></p>
-    <div id="extra"></div>
-    <div id="chart"></div>
-    <p class="q" id="q"></p>
-    <div id="box"></div>
-    <div id="fb" aria-live="polite"></div>
-    <div class="row acts">
-      <button type="button" id="hb"></button>
-      <button type="button" id="cb" aria-expanded="false">Calculadora (C)</button>
-      <button type="button" id="sb" hidden></button>
-      <button type="button" id="pv" hidden>Nó anterior</button>
-      <button type="button" class="go" id="nx" hidden>Próximo nó</button>
+  <!-- Barra fixa com contagem regressiva e progresso -->
+  <div class="game-hud" id="gameHud">
+    <div class="hud-top">
+      <div class="hud-info">
+        <div id="ph" class="kick"></div>
+        <div id="codeLbl" class="dim"></div>
+      </div>
+      <div class="hud-clock-wrap">
+        <div id="clock" role="timer" aria-label="Tempo restante">15:00</div>
+        <span class="clock-tag">CONTAGEM REGRESSIVA</span>
+      </div>
     </div>
-    <div id="hintTxt" class="hint" hidden></div>
-    <div id="sol" class="sol" hidden></div>
+    <div id="bar"></div>
   </div>
-  <div class="card" id="calc" hidden>
-    <label for="ci" class="dim">Calculadora · Enter guarda o resultado; toque num resultado guardado para colar no campo de resposta.</label>
-    <input type="text" id="ci" autocomplete="off" spellcheck="false" inputmode="text" placeholder="ex.: 2*3^5, C(6;2), 1-(0,95)^4">
-    <div id="res"></div>
-    <div id="hist"></div>
+
+  <div class="game-layout">
+    <!-- Coluna Principal do Jogo -->
+    <div class="game-main">
+      <div id="log" aria-live="polite"></div>
+      <div class="card" id="node">
+        <h2 id="h"></h2>
+        <p class="sc" id="sc"></p>
+        <div id="extra"></div>
+        <div id="chart"></div>
+        <p class="q" id="q"></p>
+        <div id="box"></div>
+        <div id="fb" aria-live="polite"></div>
+        <div class="row acts">
+          <button type="button" id="hb"></button>
+          <button type="button" id="cb" aria-expanded="false">Calculadora (C)</button>
+          <button type="button" id="sb" hidden></button>
+          <button type="button" id="pv" hidden>Nó anterior</button>
+          <button type="button" class="go" id="nx" hidden>Próximo nó</button>
+        </div>
+        <div id="hintTxt" class="hint" hidden></div>
+        <div id="sol" class="sol" hidden></div>
+      </div>
+      <div class="card" id="calc" hidden>
+        <label for="ci" class="dim">Calculadora · Enter guarda o resultado; toque num resultado guardado para colar no campo de resposta.</label>
+        <input type="text" id="ci" autocomplete="off" spellcheck="false" inputmode="text" placeholder="ex.: 2*3^5, C(6;2), 1-(0,95)^4">
+        <div id="res"></div>
+        <div id="hist"></div>
+      </div>
+      <p id="keys" class="dim keys" hidden>Atalhos do modo apresentação: P pausar · N próximo nó · B nó anterior · S resolução · C calculadora · M som</p>
+    </div>
+
+    <!-- Coluna Lateral: Chat do Hacker NullSet -->
+    <aside class="hacker-aside" id="hackerAside">
+      <div class="card hacker-card">
+        <div class="hacker-hdr">
+          <div class="hacker-title">
+            <span class="live-dot" aria-hidden="true"></span>
+            <b>NULLSET</b>
+            <small>v4.0.9 // HOSTIL</small>
+          </div>
+          <span class="threat-tag">INVASÃO ATIVA</span>
+        </div>
+        <div class="hacker-meta">
+          <span>ALVO: <b>CORE PRINCIPAL</b></span>
+          <span>STATUS: <b class="corrupt-txt" id="threatStatus">INFECTANDO</b></span>
+        </div>
+        <div class="hacker-chat" id="hackerChat" role="log" aria-label="Canal de comunicação do hacker">
+          <!-- Mensagens dinâmicas do hacker -->
+        </div>
+        <div class="hacker-threat">
+          <div class="threat-lbl">
+            <span>PRESSÃO DO SISTEMA</span>
+            <span id="threatPct">85%</span>
+          </div>
+          <div class="threat-bar">
+            <div class="threat-fill" id="threatFill" style="width:85%"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
   </div>
-  <p id="keys" class="dim keys" hidden>Atalhos do modo apresentação: P pausar · N próximo nó · B nó anterior · S resolução · C calculadora · M som</p>
 </section>
 
 <section id="s-end" hidden>
@@ -312,7 +399,6 @@ table.tt th.m{color:var(--amber)} table.tt td.t{color:var(--cyan)} table.tt td.f
 </section>
 
 </main>
-
 <script>
 /* CYPHER — motor matemático (sem DOM). Gera os desafios a partir de um código de partida. */
 var C = (function () {
@@ -1052,9 +1138,9 @@ if (typeof module !== 'undefined') module.exports = C;
 document.documentElement.lang = 'pt-BR';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DF = [
-  { n: 'Fácil', ms: 250, pen: 60, hint: 30, sol: 60 },
-  { n: 'Médio', ms: 150, pen: 120, hint: 60, sol: 120 },
-  { n: 'Difícil', ms: 100, pen: 180, hint: 120, sol: 180 }
+  { n: 'Fácil', t: 900, ms: 1000, pen: 30, hint: 15, sol: 45 },
+  { n: 'Médio', t: 900, ms: 1000, pen: 60, hint: 30, sol: 60 },
+  { n: 'Difícil', t: 900, ms: 1000, pen: 90, hint: 45, sol: 90 }
 ];
 const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1064,7 +1150,7 @@ const store = {
   get(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
-const prefs = Object.assign({ som: true, trilha: true }, store.get('cypher-prefs', {}));
+const prefs = Object.assign({ som: true, trilha: true, voz: true }, store.get('cypher-prefs', {}));
 const savePrefs = () => store.set('cypher-prefs', prefs);
 
 /* ---------- som (Web Audio, sem arquivos) ---------- */
@@ -1087,6 +1173,7 @@ const S = {
   phase() { [220, 330, 440].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.05, i * 0.12)); },
   win() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.07, i * 0.12)); },
   lose() { [440, 330, 247, 165].forEach((f, i) => this.tone(f, 0.4, 'sawtooth', 0.06, i * 0.22)); },
+  hackerTone() { this.tone(130, 0.07, 'sawtooth', 0.03); this.tone(280, 0.05, 'square', 0.025, 0.03); },
   music(on) {
     if (!this.ctx) return;
     if (on && !this.drone && prefs.som && prefs.trilha) {
@@ -1107,10 +1194,97 @@ const S = {
   }
 };
 
-/* ---------- falas ---------- */
-const TAUNTS = ['Errou. Cada segundo seu é um presente para mim.', 'Tabelas-verdade não mentem. Você, sim.', 'Quase. Quase não estabiliza servidor.', 'O Core agradece o calor extra.', 'Continue chutando. Eu tenho tempo; você não.', 'Isso foi uma conta ou um palpite?', 'Mais um erro e eu nem preciso fazer nada.', 'Seus servidores estão torcendo por você. Eu também, mas pelo erro.'];
-const QUIPS = ['Sorte de principiante.', 'Hm. Você sabe fazer contas.', 'Isso não muda nada.', 'Um nó. Faltam outros.', 'Não se acostume.'];
-const HINTQ = ['Pedindo ajuda? Interessante.', 'Dicas custam tempo. Eu adoro tempo.', 'Até o terminal está com pena de você.'];
+/* ---------- voz hacker (Web Speech API de alta fidelidade) ---------- */
+let ptVoice = null;
+function loadVoices() {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+  const vs = window.speechSynthesis.getVoices();
+  if (!vs || !vs.length) return;
+  // Priorizar vozes neurais / naturais (Edge/Chrome), depois Google, depois qualquer voz pt-BR
+  ptVoice = vs.find(v => (v.lang.startsWith('pt') || v.lang.includes('BR')) && (v.name.includes('Natural') || v.name.includes('Neural') || v.name.includes('Online')))
+         || vs.find(v => (v.lang.startsWith('pt') || v.lang.includes('BR')) && (v.name.includes('Google') || v.name.includes('Luciana') || v.name.includes('Felipe')))
+         || vs.find(v => (v.lang.startsWith('pt') || v.lang.includes('BR')) && (v.name.includes('Daniel') || v.name.includes('Antonio') || v.name.includes('Francisca')))
+         || vs.find(v => v.lang === 'pt-BR')
+         || vs.find(v => v.lang.startsWith('pt'))
+         || null;
+}
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+const HackerVoice = {
+  lastSpoke: 0,
+  currentU: null,
+  speak(text) {
+    if (!prefs.voz || !prefs.som || typeof window === 'undefined' || !window.speechSynthesis) return;
+    const now = Date.now();
+    if (now - this.lastSpoke < 1200) return;
+    this.lastSpoke = now;
+    try {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+      if (!ptVoice) loadVoices();
+
+      const u = new SpeechSynthesisUtterance(text);
+      this.currentU = u; // Referência persistente para evitar travamento por Garbage Collection no Chromium
+      u.lang = 'pt-BR';
+      u.rate = 1.02; // Velocidade natural e fluida
+      u.pitch = 1.0; // Tom 1.0 elimina a voz robótica travada e preserva a entonação natural da voz neural
+      if (ptVoice) u.voice = ptVoice;
+      u.onend = () => { this.currentU = null; };
+      u.onerror = () => { this.currentU = null; };
+
+      // Emite o bipe de sinal de rádio antes da fala para não sobrepor o áudio
+      S.hackerTone();
+      setTimeout(() => {
+        try { window.speechSynthesis.speak(u); } catch (e) {}
+      }, 120);
+    } catch (e) {}
+  }
+};
+
+/* ---------- falas do hacker ---------- */
+const HACKER_TAUNTS = [
+  'É só isso que você consegue?',
+  'Até um bebê faz melhor que você!',
+  'Errou! Cada segundo seu é um presente para mim.',
+  'Tabelas-verdade não mentem. Você, sim.',
+  'Continue chutando. Eu tenho tempo, você não.',
+  'Isso foi uma conta ou um palpite de desespero?',
+  'Mais um erro e o sistema é todo meu.',
+  'Seus servidores torcem por você... Eu torço pelo erro!',
+  'Achei que o SysAdmin da Nexus Corp entendesse de matemática.'
+];
+const HACKER_QUIPS = [
+  'Sorte de principiante.',
+  'Hm. Você sabe fazer contas.',
+  'Isso não muda nada.',
+  'Um nó recuperado. Faltam outros.',
+  'Não se acostume.'
+];
+const HACKER_HINTS = [
+  'Pedindo ajuda? Que vergonha.',
+  'Dicas custam tempo. Eu adoro tempo.',
+  'Até o terminal está com pena de você.',
+  'Nem o terminal aguenta sua indecisão.'
+];
+const HACKER_SOLS = [
+  'Desistiu da conta? Patético.',
+  'Precisou da resolução comentada? O Core agora é meu!',
+  'Desistência computada. O NullSet agradece o tempo doado.'
+];
+const HACKER_IDLE = [
+  'O relógio não para, SysAdmin.',
+  'Travou aí? O Core está esquentando.',
+  'Tic-tac... Pensar dói tanto assim?'
+];
+const HACKER_LOW_TIME = [
+  'Cinco minutos! Seus servidores já estão derretendo.',
+  'Dois minutos para o colapso! Diga adeus aos dados.',
+  'Últimos sessenta segundos! Tic-tac, SysAdmin!'
+];
 
 /* ---------- estado ---------- */
 let G = null, iv = null, lastField = null, ansCalc = 0, histCalc = [];
@@ -1119,6 +1293,7 @@ window.CYPHER = { get G() { return G; }, C };
 function show(id) {
   ['s-start', 's-phase', 's-game', 's-end'].forEach(x => { $('#' + x).hidden = x !== id; });
   if (G) G.scr = id.slice(2);
+  document.body.classList.toggle('playing', id === 's-game');
   updTools();
   window.scrollTo(0, 0);
 }
@@ -1128,6 +1303,9 @@ function updTools() {
   $('#bTrilha').textContent = prefs.trilha ? 'Trilha: ligada' : 'Trilha: desligada';
   $('#bTrilha').setAttribute('aria-pressed', String(prefs.trilha));
   $('#bTrilha').disabled = !prefs.som;
+  $('#bVoz').textContent = prefs.voz ? 'Voz: ligada' : 'Voz: desligada';
+  $('#bVoz').setAttribute('aria-pressed', String(prefs.voz));
+  $('#bVoz').disabled = !prefs.som;
   const p = G && G.pres && !G.over && G.scr === 'game';
   $('#bPause').hidden = !p;
   if (p) $('#bPause').textContent = G.paused ? 'Retomar (P)' : 'Pausar (P)';
@@ -1143,6 +1321,31 @@ function log(tag, msg) {
   if (reduce) { sp.textContent = msg; return; }
   let k = 0; const t = setInterval(() => { sp.textContent = msg.slice(0, ++k); if (k >= msg.length) clearInterval(t); }, 12);
 }
+
+function hackerChat(msg, speakIt) {
+  const box = $('#hackerChat');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'hmsg';
+  const now = G ? fmt(G.t) : '15:00';
+  el.innerHTML = `<div class="htime"><b>[NULLSET]</b><span>-${now}</span></div><div class="htxt">${esc(msg)}</div>`;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  while (box.children.length > 25) box.removeChild(box.firstChild);
+  updThreat();
+  if (speakIt) HackerVoice.speak(msg);
+}
+
+function updThreat() {
+  if (!G) return;
+  const p = $('#threatPct'), b = $('#threatFill'), st = $('#threatStatus');
+  if (!p || !b) return;
+  const base = Math.min(99, Math.max(50, Math.round(50 + (1 - G.t / 900) * 40 + (G.errs * 5))));
+  p.textContent = base + '%';
+  b.style.width = base + '%';
+  if (st) st.textContent = base >= 85 ? 'SOBRECARGA' : base >= 70 ? 'INVASÃO CRÍTICA' : 'INFECTANDO';
+}
+
 function fx(kind) {
   const f = $('#fx'); f.className = ''; void f.offsetWidth; f.className = kind;
   if (kind === 'bad' && !reduce) { const m = $('#main'); m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); }
@@ -1150,7 +1353,7 @@ function fx(kind) {
 function fb(msg, cls) { $('#fb').textContent = msg; $('#fb').className = cls || ''; }
 function drawClock() {
   const c = $('#clock'); c.textContent = fmt(G.t);
-  c.classList.toggle('low', G.t < 600 && G.t >= 300); c.classList.toggle('crit', G.t < 300);
+  c.classList.toggle('low', G.t < 300 && G.t >= 120); c.classList.toggle('crit', G.t < 120);
   c.classList.toggle('paused', !!G.paused);
 }
 
@@ -1160,18 +1363,21 @@ function start(d, codeIn, presIn) {
   const pres = presIn === undefined ? $('#pres').checked : presIn;
   const code = C.cleanCode(codeIn === undefined ? $('#code').value : codeIn) || C.newCode();
   G = {
-    d, D: DF[d], pres, code, t: 3600, i: 0, lv: C.genAll(code, d),
+    d, D: DF[d], pres, code, t: 900, i: 0, lv: C.genAll(code, d),
     st: C.LEVELS.map(() => ({ solved: false, errs: 0, hinted: false, viaSol: false, seen: false, skipped: false, solOpen: false })),
-    errs: 0, hints: 0, sols: 0, paused: pres, over: false, alerts: {}, scr: 'start', phase: 0
+    errs: 0, hints: 0, sols: 0, paused: pres, over: false, alerts: {}, scr: 'start', phase: 0,
+    lastAction: Date.now()
   };
   document.documentElement.classList.toggle('pres', pres);
   $('#log').innerHTML = ''; $('#keys').hidden = !pres;
   $('#codeLbl').textContent = 'Código da partida: ' + code;
   $('#bar').classList.toggle('jump', pres);
+  const hChat = $('#hackerChat'); if (hChat) hChat.innerHTML = '';
   histCalc = []; drawHist();
   clearInterval(iv); iv = setInterval(tick, G.D.ms);
   S.music(true);
   drawClock();
+  updThreat();
   openPhase(1);
 }
 function openPhase(p) {
@@ -1186,24 +1392,34 @@ function openPhase(p) {
 }
 function enterPhase() {
   show('s-game');
-  if (G.phase === 1 && !G.st[0].seen) log('nul', 'Boa noite, SysAdmin. Seu Core tem 60 minutos de vida. Vamos ver quanto da sua lógica sobrevive.');
+  if (G.phase === 1 && !G.st[0].seen) {
+    log('nul', 'Boa noite, SysAdmin. Seu Core tem 15 minutos de vida. Vamos ver quanto da sua lógica sobrevive.');
+    hackerChat('Iniciando Protocolo de Colapso Lógico. Você tem 15 minutos de vida, SysAdmin.', true);
+  } else {
+    hackerChat(`Entrando no setor 0${G.phase}: ${C.PHASES[G.phase].name}. Acha que vai dar tempo?`, true);
+  }
   const n = C.LEVELS.filter(l => l.phase === G.phase).length;
   log('sys', `${C.PHASES[G.phase].name}: ${n} nós comprometidos.`);
   render();
 }
 function tick() {
   if (!G || G.over || G.paused || G.scr !== 'game') return;
-  G.t--; drawClock(); alerts();
+  G.t--; drawClock(); alerts(); updThreat();
+  if (!G.pres && !G.st[G.i].solved) {
+    const idleSecs = Math.floor((Date.now() - (G.lastAction || Date.now())) / 1000);
+    if (idleSecs === 45) hackerChat(pickR(HACKER_IDLE), true);
+  }
   if (G.t <= 0) end(false);
 }
 function alerts() {
   const A = G.alerts;
-  if (G.t <= 600 && !A.a10) { A.a10 = 1; log('alr', 'Temperatura do Core crítica: 10 minutos.'); S.alarm(); }
-  if (G.t <= 300 && !A.a5) { A.a5 = 1; log('alr', '5 minutos para o buffer overflow.'); log('nul', 'Tic-tac, SysAdmin.'); }
-  if (G.t <= 300 && G.t > 0 && G.t % 60 === 0) S.alarm();
-  if (G.t <= 60 && !A.a1) { A.a1 = 1; log('alr', 'Últimos 60 segundos.'); }
+  if (G.t <= 600 && !A.a10) { A.a10 = 1; log('alr', 'Temperatura do Core crítica: 10 minutos.'); S.alarm(); hackerChat('10 minutos restantes. Já começou a suar?', true); }
+  if (G.t <= 300 && !A.a5) { A.a5 = 1; log('alr', '5 minutos para o buffer overflow.'); S.alarm(); hackerChat(HACKER_LOW_TIME[0], true); }
+  if (G.t <= 120 && !A.a2) { A.a2 = 1; log('alr', '2 minutos para o colapso! NullSet acelerando ataque.'); S.alarm(); hackerChat(HACKER_LOW_TIME[1], true); }
+  if (G.t <= 60 && !A.a1) { A.a1 = 1; log('alr', 'Últimos 60 segundos.'); S.alarm(); hackerChat(HACKER_LOW_TIME[2], true); }
+  if (G.t <= 120 && G.t > 0 && G.t % 30 === 0) S.alarm();
 }
-function cost(s) { if (G.pres) return; G.t = Math.max(0, G.t - s); drawClock(); alerts(); if (G.t <= 0) end(false); }
+function cost(s) { if (G.pres) return; G.t = Math.max(0, G.t - s); drawClock(); alerts(); updThreat(); if (G.t <= 0) end(false); }
 
 /* ---------- nó ---------- */
 function drawBar() {
@@ -1261,7 +1477,7 @@ function build(L, st) {
       const tr = mk('tr'); row.forEach(x => tr.appendChild(mk('td', '', x ? 'V' : 'F')));
       const td = mk('td'), btn = mk('button', 'c'); btn.type = 'button';
       const paint = () => { const v = G.resp[k]; btn.textContent = v === null ? '?' : v ? 'V' : 'F'; btn.className = 'c' + (v === null ? '' : v ? ' v' : ' f'); btn.setAttribute('aria-label', `Linha ${k + 1}: L = ${btn.textContent}`); };
-      btn.onclick = () => { const v = G.resp[k]; G.resp[k] = v === null ? true : v ? false : null; paint(); S.click(); };
+      btn.onclick = () => { const v = G.resp[k]; G.resp[k] = v === null ? true : v ? false : null; paint(); S.click(); if (G) G.lastAction = Date.now(); };
       paint(); td.appendChild(btn); tr.appendChild(td); t.appendChild(tr);
     });
     wrap.appendChild(t); b.appendChild(wrap); b.appendChild(goBtn('Validar tabela'));
@@ -1271,7 +1487,7 @@ function build(L, st) {
     L.items.forEach(x => {
       const c = mk('button', 'chip' + (G.resp.has(x) ? ' on' : ''), '10.0.0.' + x); c.type = 'button';
       c.setAttribute('aria-pressed', String(G.resp.has(x)));
-      c.onclick = () => { G.resp.has(x) ? G.resp.delete(x) : G.resp.add(x); c.classList.toggle('on'); c.setAttribute('aria-pressed', String(G.resp.has(x))); S.click(); };
+      c.onclick = () => { G.resp.has(x) ? G.resp.delete(x) : G.resp.add(x); c.classList.toggle('on'); c.setAttribute('aria-pressed', String(G.resp.has(x))); S.click(); if (G) G.lastAction = Date.now(); };
       box.appendChild(c);
     });
     b.appendChild(box); b.appendChild(goBtn('Aplicar regra'));
@@ -1281,7 +1497,8 @@ function build(L, st) {
       const lab = mk('label'); lab.htmlFor = 'f' + k; lab.appendChild(document.createTextNode(f.label + ' ='));
       const inp = mk('input'); inp.type = 'text'; inp.id = 'f' + k; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.spellcheck = false;
       if (st.solved) inp.value = C.nf(f.ans, 4);
-      inp.onfocus = () => { lastField = inp; };
+      inp.onfocus = () => { lastField = inp; if (G) G.lastAction = Date.now(); };
+      inp.oninput = () => { if (G) G.lastAction = Date.now(); };
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
       lab.appendChild(inp); box.appendChild(lab);
     });
@@ -1292,7 +1509,7 @@ function build(L, st) {
     const rg = mk('input'); rg.type = 'range'; rg.id = 'rg'; rg.min = L.min; rg.max = L.max; rg.step = L.step; rg.value = st.solved ? L.xv : 0;
     rg.setAttribute('aria-label', 'Rotação do cooler, em centenas de RPM');
     const lab = mk('p', 'dim');
-    const upd = () => { const x = +rg.value; lab.textContent = `x = ${C.nf(x, 1)} (×100 RPM)`; if (L.readout) $('#tv').textContent = C.nf(L.f(x), 2); };
+    const upd = () => { const x = +rg.value; lab.textContent = `x = ${C.nf(x, 1)} (×100 RPM)`; if (L.readout) $('#tv').textContent = C.nf(L.f(x), 2); if (G) G.lastAction = Date.now(); };
     b.appendChild(big); b.appendChild(rg); b.appendChild(lab); upd(); rg.oninput = upd;
     b.appendChild(goBtn('Travar rotação'));
   } else if (L.kind === 'mc') {
@@ -1320,6 +1537,7 @@ function acts() {
 }
 function submit(mcIdx) {
   if (!G || G.over) return;
+  G.lastAction = Date.now();
   const k = G.i, L = G.lv[k], st = G.st[k]; if (st.solved) return;
   let resp;
   if (L.kind === 'truth') { if (G.resp.some(v => v === null)) { fb('Preencha todas as linhas da coluna L antes de validar.', 'hintm'); return; } resp = G.resp.slice(); }
@@ -1338,28 +1556,38 @@ function nodeWin() {
   const k = G.i, st = G.st[k]; st.solved = true;
   S.ok(); fx('ok');
   log('ok', `Nó ${k + 1} estabilizado.`);
-  if (Math.random() < 0.45) setTimeout(() => { if (G && !G.over) log('nul', pickR(QUIPS)); }, 600);
+  const qmsg = pickR(HACKER_QUIPS);
+  if (Math.random() < 0.65) {
+    setTimeout(() => { if (G && !G.over) { log('nul', qmsg); hackerChat(qmsg, false); } }, 500);
+  }
   render();
+  updThreat();
   $('#nx').focus();
 }
 function nodeFail(msg, mcIdx) {
   const k = G.i, st = G.st[k]; st.errs++; G.errs++;
   S.err(); fx('bad');
   if (G.over) return;
-  log('nul', pickR(TAUNTS));
+  const taunt = pickR(HACKER_TAUNTS);
+  log('nul', taunt);
+  hackerChat(taunt, true);
   if (mcIdx !== undefined) { const b = $(`#box [data-k="${mcIdx}"]`); if (b) b.classList.add('x'); }
   cost(G.D.pen);
   if (G.over) return;
   fb(`Resposta incorreta. ${msg || ''}${G.pres ? '' : ` (−${fmt(G.D.pen)})`}${st.errs === 3 && !G.pres ? ' A resolução comentada está disponível.' : ''}`, 'badm');
   acts();
+  updThreat();
 }
 function useHint() {
   const st = G.st[G.i]; if (st.hinted || st.solved) return;
   st.hinted = true; G.hints++; S.hint();
   $('#hintTxt').hidden = false;
-  log('nul', pickR(HINTQ));
+  const hmsg = pickR(HACKER_HINTS);
+  log('nul', hmsg);
+  hackerChat(hmsg, true);
   cost(G.D.hint); if (G.over) return;
   acts();
+  updThreat();
 }
 function toggleSol() {
   const k = G.i, st = G.st[k];
@@ -1368,6 +1596,7 @@ function toggleSol() {
     cost(G.D.sol); if (G.over) return;
     G.sols++; st.solved = true; st.viaSol = true; st.solOpen = true;
     log('sys', 'Resolução de emergência aplicada. Penalidade registrada.');
+    hackerChat(pickR(HACKER_SOLS), true);
     render(); return;
   }
   st.solOpen = !st.solOpen; $('#sol').hidden = !st.solOpen; acts();
@@ -1395,12 +1624,14 @@ function end(win) {
     $('#ek').textContent = 'Contador desarmado';
     $('#et').textContent = 'NullSet neutralizado';
     $('#em').textContent = `O contador congela em ${fmt(G.t)}. O Protocolo de Colapso Lógico é purificado, as tabelas booleanas voltam ao normal e os painéis da Nexus Corp ficam verdes, um a um. No terminal, uma última linha do NullSet: “Dessa vez, SysAdmin.”`;
+    hackerChat('Dessa vez você neutralizou o NullSet... Mas os data centers nunca estarão 100% seguros.', true);
   } else {
     $('#ek').textContent = 'Tempo esgotado';
     $('#et').textContent = 'Buffer overflow no Core';
     $('#em').textContent = `00:00. O Core principal sofre o estouro de memória e, nesta história, os data centers do mundo apagam em sequência. O NullSet assina o log: “Lógica é tudo, SysAdmin.” Você estabilizou ${solvedN} de 9 nós. Abra a resolução comentada dos próximos e tente de novo.`;
+    hackerChat('Buffer overflow no Core! O sistema agora pertence ao NullSet. Até a próxima, SysAdmin.', true);
   }
-  const rank = !win || G.pres ? '—' : G.t > 1800 && !G.sols ? 'Arquiteto lendário' : G.t > 900 ? 'SysAdmin sênior' : 'Sobrevivente';
+  const rank = !win || G.pres ? '—' : G.t > 450 && !G.sols ? 'Arquiteto lendário' : G.t > 180 ? 'SysAdmin sênior' : 'Sobrevivente';
   const items = [['Tempo restante', fmt(G.t)], ['Nós estabilizados', solvedN + ' de 9'], ['Erros', G.errs], ['Dicas', G.hints], ['Resoluções liberadas', G.sols], ['Dificuldade', G.D.n], ['Código da partida', G.code]];
   if (win && !G.pres) items.unshift(['Patente', rank]);
   $('#stats').innerHTML = items.map(([a, b]) => `<div><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join('');
@@ -1455,7 +1686,8 @@ function calcUpd() {
 }
 
 /* ---------- eventos ---------- */
-document.addEventListener('pointerdown', () => S.init(), { once: true });
+document.addEventListener('pointerdown', () => { S.init(); if (G) G.lastAction = Date.now(); });
+document.addEventListener('keydown', () => { if (G) G.lastAction = Date.now(); });
 $$('[data-d]').forEach(b => { b.onclick = () => start(+b.dataset.d); });
 $('#bScores').onclick = () => { const s = $('#scores'), open = s.hidden; s.hidden = !open; $('#bScores').setAttribute('aria-expanded', String(open)); $('#bScores').textContent = open ? 'Ocultar placar' : 'Ver placar'; if (open) drawStartScores(1); };
 $('#pgo').onclick = enterPhase;
@@ -1467,7 +1699,11 @@ $('#pv').onclick = prev;
 $('#bPause').onclick = togglePause;
 $('#bSom').onclick = () => { S.init(); prefs.som = !prefs.som; savePrefs(); S.music(prefs.som && G && !G.over); updTools(); };
 $('#bTrilha').onclick = () => { S.init(); prefs.trilha = !prefs.trilha; savePrefs(); S.music(prefs.trilha && G && !G.over); updTools(); };
-$('#ci').oninput = calcUpd;
+$('#bVoz').onclick = () => {
+  prefs.voz = !prefs.voz; savePrefs(); updTools();
+  if (prefs.voz) HackerVoice.speak('Canal de voz do NullSet reativado.');
+};
+$('#ci').oninput = () => { calcUpd(); if (G) G.lastAction = Date.now(); };
 $('#ci').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = calcUpd(); if (isFinite(v)) { ansCalc = v; histCalc = [v, ...histCalc.filter(x => x !== v)].slice(0, 6); drawHist(); } } if (e.key === 'Escape') toggleCalc(false); };
 $('#bSave').onclick = () => {
   const nm = $('#nm').value.trim().slice(0, 12) || 'SysAdmin';
@@ -1478,7 +1714,7 @@ $('#bSave').onclick = () => {
 $('#nm').onkeydown = e => { if (e.key === 'Enter' && !$('#bSave').disabled) $('#bSave').click(); };
 $('#again').onclick = () => start(G.d, '', G.pres);
 $('#same').onclick = () => start(G.d, G.code, G.pres);
-$('#home').onclick = () => { $('#code').value = ''; document.documentElement.classList.remove('pres'); G = null; show('s-start'); };
+$('#home').onclick = () => { $('#code').value = ''; document.documentElement.classList.remove('pres'); document.body.classList.remove('playing'); G = null; show('s-start'); };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.matches('input[type=text],textarea')) return;
@@ -1511,7 +1747,6 @@ function boot(data) {
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
 })();
-
 </script>
 </body>
 </html>

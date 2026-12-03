@@ -19,7 +19,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;bac
 main.shake{animation:shake .35s}
 @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 
-.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px;transition:max-width .2s ease}
+body.playing .wrap{max-width:1220px}
 .hdr{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:18px}
 .hdr .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-block:10px}
 .brand{font:700 1.05rem/1 var(--f-display);letter-spacing:.18em}
@@ -69,20 +70,59 @@ details ul{margin:8px 0 0;padding-left:1.2em;color:var(--mute);font-size:.88rem}
 .sc-t th,.sc-t td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
 .sc-t th{color:var(--mute);font-weight:400}
 
-/* tela de jogo */
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:10px}
-.top>div:first-child{min-width:0;flex:1}
-#clock{flex:none;white-space:nowrap;font:700 3.4rem/1 var(--f-display);color:var(--amber);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+/* tela de jogo: barra fixa HUD e layout com chat hacker na lateral */
+#s-game{width:100%}
+.game-hud{position:sticky;top:48px;z-index:30;background:rgba(17,10,12,.97);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 0 8px;margin-bottom:16px}
+.hud-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.hud-info{min-width:0;flex:1}
+.hud-clock-wrap{display:flex;flex-direction:column;align-items:flex-end}
+.clock-tag{font:600 .62rem var(--f-mono);letter-spacing:.12em;color:var(--mute)}
+#clock{flex:none;white-space:nowrap;font:700 2.8rem/1 var(--f-display);color:var(--amber);letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #clock.low{color:var(--red)}
 #clock.crit{color:var(--red);animation:blink 1s steps(2) infinite}
 #clock.paused{opacity:.45}
 @keyframes blink{50%{opacity:.4}}
-#bar{display:flex;gap:4px;margin-bottom:12px}
+#bar{display:flex;gap:4px;margin-bottom:4px}
 #bar i{flex:1;height:6px;background:var(--line);border-radius:2px;display:block}
 #bar i.gap{margin-left:8px}
 #bar i.d{background:var(--cyan)} #bar i.n{background:var(--amber)} #bar i.s{background:var(--mute)}
 #bar.jump i{cursor:pointer;height:10px}
-#log{background:var(--term);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:.78rem;line-height:1.5;min-height:6.4em;margin-bottom:14px;overflow:hidden}
+
+.game-layout{display:flex;gap:24px;align-items:flex-start;justify-content:center}
+.game-main{flex:1;max-width:760px;min-width:0}
+
+/* painel do hacker na lateral direita */
+.hacker-aside{width:340px;flex-shrink:0;position:sticky;top:76px}
+.hacker-card{background:#0e0608;border:1px solid #4d1a24;border-radius:10px;padding:14px;box-shadow:0 0 20px rgba(255,92,108,.08)}
+.hacker-hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #3b171f;padding-bottom:10px;margin-bottom:10px}
+.hacker-title{display:flex;align-items:center;gap:8px;font:700 .9rem var(--f-display);color:var(--red);letter-spacing:.08em}
+.hacker-title small{display:block;font:400 .65rem var(--f-mono);color:var(--mute)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:pulse-red 1.2s infinite}
+@keyframes pulse-red{0%,100%{opacity:1}50%{opacity:.3}}
+.threat-tag{font:700 .62rem var(--f-mono);background:rgba(255,92,108,.16);color:var(--red);border:1px solid var(--red);border-radius:4px;padding:2px 6px;letter-spacing:.08em}
+.hacker-meta{display:flex;justify-content:space-between;font-size:.7rem;color:var(--mute);margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed #30141a}
+.corrupt-txt{color:var(--amber);animation:blink 1.4s steps(2) infinite}
+.hacker-chat{display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;padding-right:4px;margin-bottom:12px;font-size:.78rem;line-height:1.4}
+.hacker-chat::-webkit-scrollbar{width:4px}
+.hacker-chat::-webkit-scrollbar-thumb{background:#4d1a24;border-radius:2px}
+.hmsg{background:rgba(255,92,108,.08);border:1px solid rgba(255,92,108,.22);border-left:3px solid var(--red);border-radius:6px;padding:8px 10px;animation:fadein .2s ease-out}
+.hmsg.voice-played{border-left-color:var(--amber)}
+.hmsg .htime{font-size:.65rem;color:var(--mute);display:flex;justify-content:space-between;margin-bottom:3px}
+.hmsg .htime b{color:var(--red)}
+.hmsg .htxt{color:#fbe4e6;word-break:break-word}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.hacker-threat{background:rgba(0,0,0,.3);border-radius:6px;padding:8px}
+.threat-lbl{display:flex;justify-content:space-between;font-size:.68rem;font-weight:700;color:var(--mute);margin-bottom:4px}
+.threat-lbl span:last-child{color:var(--red)}
+.threat-bar{height:6px;background:#241216;border-radius:3px;overflow:hidden}
+.threat-fill{height:100%;background:linear-gradient(90deg,var(--amber),var(--red));border-radius:3px;transition:width .4s ease}
+
+@media (max-width:960px){
+  .game-layout{flex-direction:column;align-items:stretch}
+  .hacker-aside{width:100%;position:static;margin-top:16px}
+}
+
+#log{background:var(--term);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:.78rem;line-height:1.5;min-height:5.4em;margin-bottom:14px;overflow:hidden}
 .ln b{font-weight:700}
 .ln.nul b{color:var(--red)} .ln.sys b{color:var(--cyan)} .ln.alr b{color:var(--amber)} .ln.ok b{color:var(--cyan)}
 .ln.nul span{color:#f4c7c7}

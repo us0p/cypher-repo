@@ -4,9 +4,9 @@
 document.documentElement.lang = 'pt-BR';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const DF = [
-  { n: 'Fácil', ms: 250, pen: 60, hint: 30, sol: 60 },
-  { n: 'Médio', ms: 150, pen: 120, hint: 60, sol: 120 },
-  { n: 'Difícil', ms: 100, pen: 180, hint: 120, sol: 180 }
+  { n: 'Fácil', t: 900, ms: 1000, pen: 30, hint: 15, sol: 45 },
+  { n: 'Médio', t: 900, ms: 1000, pen: 60, hint: 30, sol: 60 },
+  { n: 'Difícil', t: 900, ms: 1000, pen: 90, hint: 45, sol: 90 }
 ];
 const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,7 +16,7 @@ const store = {
   get(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 };
-const prefs = Object.assign({ som: true, trilha: true }, store.get('cypher-prefs', {}));
+const prefs = Object.assign({ som: true, trilha: true, voz: true }, store.get('cypher-prefs', {}));
 const savePrefs = () => store.set('cypher-prefs', prefs);
 
 /* ---------- som (Web Audio, sem arquivos) ---------- */
@@ -39,6 +39,7 @@ const S = {
   phase() { [220, 330, 440].forEach((f, i) => this.tone(f, 0.3, 'triangle', 0.05, i * 0.12)); },
   win() { [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.07, i * 0.12)); },
   lose() { [440, 330, 247, 165].forEach((f, i) => this.tone(f, 0.4, 'sawtooth', 0.06, i * 0.22)); },
+  hackerTone() { this.tone(130, 0.07, 'sawtooth', 0.03); this.tone(280, 0.05, 'square', 0.025, 0.03); },
   music(on) {
     if (!this.ctx) return;
     if (on && !this.drone && prefs.som && prefs.trilha) {
@@ -59,10 +60,97 @@ const S = {
   }
 };
 
-/* ---------- falas ---------- */
-const TAUNTS = ['Errou. Cada segundo seu é um presente para mim.', 'Tabelas-verdade não mentem. Você, sim.', 'Quase. Quase não estabiliza servidor.', 'O Core agradece o calor extra.', 'Continue chutando. Eu tenho tempo; você não.', 'Isso foi uma conta ou um palpite?', 'Mais um erro e eu nem preciso fazer nada.', 'Seus servidores estão torcendo por você. Eu também, mas pelo erro.'];
-const QUIPS = ['Sorte de principiante.', 'Hm. Você sabe fazer contas.', 'Isso não muda nada.', 'Um nó. Faltam outros.', 'Não se acostume.'];
-const HINTQ = ['Pedindo ajuda? Interessante.', 'Dicas custam tempo. Eu adoro tempo.', 'Até o terminal está com pena de você.'];
+/* ---------- voz hacker (Web Speech API de alta fidelidade) ---------- */
+let ptVoice = null;
+function loadVoices() {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return;
+  const vs = window.speechSynthesis.getVoices();
+  if (!vs || !vs.length) return;
+  // Priorizar vozes neurais / naturais (Edge/Chrome), depois Google, depois qualquer voz pt-BR
+  ptVoice = vs.find(v => (v.lang.startsWith('pt') || v.lang.includes('BR')) && (v.name.includes('Natural') || v.name.includes('Neural') || v.name.includes('Online')))
+         || vs.find(v => (v.lang.startsWith('pt') || v.lang.includes('BR')) && (v.name.includes('Google') || v.name.includes('Luciana') || v.name.includes('Felipe')))
+         || vs.find(v => (v.lang.startsWith('pt') || v.lang.includes('BR')) && (v.name.includes('Daniel') || v.name.includes('Antonio') || v.name.includes('Francisca')))
+         || vs.find(v => v.lang === 'pt-BR')
+         || vs.find(v => v.lang.startsWith('pt'))
+         || null;
+}
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+const HackerVoice = {
+  lastSpoke: 0,
+  currentU: null,
+  speak(text) {
+    if (!prefs.voz || !prefs.som || typeof window === 'undefined' || !window.speechSynthesis) return;
+    const now = Date.now();
+    if (now - this.lastSpoke < 1200) return;
+    this.lastSpoke = now;
+    try {
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+      if (!ptVoice) loadVoices();
+
+      const u = new SpeechSynthesisUtterance(text);
+      this.currentU = u; // Referência persistente para evitar travamento por Garbage Collection no Chromium
+      u.lang = 'pt-BR';
+      u.rate = 1.02; // Velocidade natural e fluida
+      u.pitch = 1.0; // Tom 1.0 elimina a voz robótica travada e preserva a entonação natural da voz neural
+      if (ptVoice) u.voice = ptVoice;
+      u.onend = () => { this.currentU = null; };
+      u.onerror = () => { this.currentU = null; };
+
+      // Emite o bipe de sinal de rádio antes da fala para não sobrepor o áudio
+      S.hackerTone();
+      setTimeout(() => {
+        try { window.speechSynthesis.speak(u); } catch (e) {}
+      }, 120);
+    } catch (e) {}
+  }
+};
+
+/* ---------- falas do hacker ---------- */
+const HACKER_TAUNTS = [
+  'É só isso que você consegue?',
+  'Até um bebê faz melhor que você!',
+  'Errou! Cada segundo seu é um presente para mim.',
+  'Tabelas-verdade não mentem. Você, sim.',
+  'Continue chutando. Eu tenho tempo, você não.',
+  'Isso foi uma conta ou um palpite de desespero?',
+  'Mais um erro e o sistema é todo meu.',
+  'Seus servidores torcem por você... Eu torço pelo erro!',
+  'Achei que o SysAdmin da Nexus Corp entendesse de matemática.'
+];
+const HACKER_QUIPS = [
+  'Sorte de principiante.',
+  'Hm. Você sabe fazer contas.',
+  'Isso não muda nada.',
+  'Um nó recuperado. Faltam outros.',
+  'Não se acostume.'
+];
+const HACKER_HINTS = [
+  'Pedindo ajuda? Que vergonha.',
+  'Dicas custam tempo. Eu adoro tempo.',
+  'Até o terminal está com pena de você.',
+  'Nem o terminal aguenta sua indecisão.'
+];
+const HACKER_SOLS = [
+  'Desistiu da conta? Patético.',
+  'Precisou da resolução comentada? O Core agora é meu!',
+  'Desistência computada. O NullSet agradece o tempo doado.'
+];
+const HACKER_IDLE = [
+  'O relógio não para, SysAdmin.',
+  'Travou aí? O Core está esquentando.',
+  'Tic-tac... Pensar dói tanto assim?'
+];
+const HACKER_LOW_TIME = [
+  'Cinco minutos! Seus servidores já estão derretendo.',
+  'Dois minutos para o colapso! Diga adeus aos dados.',
+  'Últimos sessenta segundos! Tic-tac, SysAdmin!'
+];
 
 /* ---------- estado ---------- */
 let G = null, iv = null, lastField = null, ansCalc = 0, histCalc = [];
@@ -71,6 +159,7 @@ window.CYPHER = { get G() { return G; }, C };
 function show(id) {
   ['s-start', 's-phase', 's-game', 's-end'].forEach(x => { $('#' + x).hidden = x !== id; });
   if (G) G.scr = id.slice(2);
+  document.body.classList.toggle('playing', id === 's-game');
   updTools();
   window.scrollTo(0, 0);
 }
@@ -80,6 +169,9 @@ function updTools() {
   $('#bTrilha').textContent = prefs.trilha ? 'Trilha: ligada' : 'Trilha: desligada';
   $('#bTrilha').setAttribute('aria-pressed', String(prefs.trilha));
   $('#bTrilha').disabled = !prefs.som;
+  $('#bVoz').textContent = prefs.voz ? 'Voz: ligada' : 'Voz: desligada';
+  $('#bVoz').setAttribute('aria-pressed', String(prefs.voz));
+  $('#bVoz').disabled = !prefs.som;
   const p = G && G.pres && !G.over && G.scr === 'game';
   $('#bPause').hidden = !p;
   if (p) $('#bPause').textContent = G.paused ? 'Retomar (P)' : 'Pausar (P)';
@@ -95,6 +187,31 @@ function log(tag, msg) {
   if (reduce) { sp.textContent = msg; return; }
   let k = 0; const t = setInterval(() => { sp.textContent = msg.slice(0, ++k); if (k >= msg.length) clearInterval(t); }, 12);
 }
+
+function hackerChat(msg, speakIt) {
+  const box = $('#hackerChat');
+  if (!box) return;
+  const el = document.createElement('div');
+  el.className = 'hmsg';
+  const now = G ? fmt(G.t) : '15:00';
+  el.innerHTML = `<div class="htime"><b>[NULLSET]</b><span>-${now}</span></div><div class="htxt">${esc(msg)}</div>`;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+  while (box.children.length > 25) box.removeChild(box.firstChild);
+  updThreat();
+  if (speakIt) HackerVoice.speak(msg);
+}
+
+function updThreat() {
+  if (!G) return;
+  const p = $('#threatPct'), b = $('#threatFill'), st = $('#threatStatus');
+  if (!p || !b) return;
+  const base = Math.min(99, Math.max(50, Math.round(50 + (1 - G.t / 900) * 40 + (G.errs * 5))));
+  p.textContent = base + '%';
+  b.style.width = base + '%';
+  if (st) st.textContent = base >= 85 ? 'SOBRECARGA' : base >= 70 ? 'INVASÃO CRÍTICA' : 'INFECTANDO';
+}
+
 function fx(kind) {
   const f = $('#fx'); f.className = ''; void f.offsetWidth; f.className = kind;
   if (kind === 'bad' && !reduce) { const m = $('#main'); m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); }
@@ -102,7 +219,7 @@ function fx(kind) {
 function fb(msg, cls) { $('#fb').textContent = msg; $('#fb').className = cls || ''; }
 function drawClock() {
   const c = $('#clock'); c.textContent = fmt(G.t);
-  c.classList.toggle('low', G.t < 600 && G.t >= 300); c.classList.toggle('crit', G.t < 300);
+  c.classList.toggle('low', G.t < 300 && G.t >= 120); c.classList.toggle('crit', G.t < 120);
   c.classList.toggle('paused', !!G.paused);
 }
 
@@ -112,18 +229,21 @@ function start(d, codeIn, presIn) {
   const pres = presIn === undefined ? $('#pres').checked : presIn;
   const code = C.cleanCode(codeIn === undefined ? $('#code').value : codeIn) || C.newCode();
   G = {
-    d, D: DF[d], pres, code, t: 3600, i: 0, lv: C.genAll(code, d),
+    d, D: DF[d], pres, code, t: 900, i: 0, lv: C.genAll(code, d),
     st: C.LEVELS.map(() => ({ solved: false, errs: 0, hinted: false, viaSol: false, seen: false, skipped: false, solOpen: false })),
-    errs: 0, hints: 0, sols: 0, paused: pres, over: false, alerts: {}, scr: 'start', phase: 0
+    errs: 0, hints: 0, sols: 0, paused: pres, over: false, alerts: {}, scr: 'start', phase: 0,
+    lastAction: Date.now()
   };
   document.documentElement.classList.toggle('pres', pres);
   $('#log').innerHTML = ''; $('#keys').hidden = !pres;
   $('#codeLbl').textContent = 'Código da partida: ' + code;
   $('#bar').classList.toggle('jump', pres);
+  const hChat = $('#hackerChat'); if (hChat) hChat.innerHTML = '';
   histCalc = []; drawHist();
   clearInterval(iv); iv = setInterval(tick, G.D.ms);
   S.music(true);
   drawClock();
+  updThreat();
   openPhase(1);
 }
 function openPhase(p) {
@@ -138,24 +258,34 @@ function openPhase(p) {
 }
 function enterPhase() {
   show('s-game');
-  if (G.phase === 1 && !G.st[0].seen) log('nul', 'Boa noite, SysAdmin. Seu Core tem 60 minutos de vida. Vamos ver quanto da sua lógica sobrevive.');
+  if (G.phase === 1 && !G.st[0].seen) {
+    log('nul', 'Boa noite, SysAdmin. Seu Core tem 15 minutos de vida. Vamos ver quanto da sua lógica sobrevive.');
+    hackerChat('Iniciando Protocolo de Colapso Lógico. Você tem 15 minutos de vida, SysAdmin.', true);
+  } else {
+    hackerChat(`Entrando no setor 0${G.phase}: ${C.PHASES[G.phase].name}. Acha que vai dar tempo?`, true);
+  }
   const n = C.LEVELS.filter(l => l.phase === G.phase).length;
   log('sys', `${C.PHASES[G.phase].name}: ${n} nós comprometidos.`);
   render();
 }
 function tick() {
   if (!G || G.over || G.paused || G.scr !== 'game') return;
-  G.t--; drawClock(); alerts();
+  G.t--; drawClock(); alerts(); updThreat();
+  if (!G.pres && !G.st[G.i].solved) {
+    const idleSecs = Math.floor((Date.now() - (G.lastAction || Date.now())) / 1000);
+    if (idleSecs === 45) hackerChat(pickR(HACKER_IDLE), true);
+  }
   if (G.t <= 0) end(false);
 }
 function alerts() {
   const A = G.alerts;
-  if (G.t <= 600 && !A.a10) { A.a10 = 1; log('alr', 'Temperatura do Core crítica: 10 minutos.'); S.alarm(); }
-  if (G.t <= 300 && !A.a5) { A.a5 = 1; log('alr', '5 minutos para o buffer overflow.'); log('nul', 'Tic-tac, SysAdmin.'); }
-  if (G.t <= 300 && G.t > 0 && G.t % 60 === 0) S.alarm();
-  if (G.t <= 60 && !A.a1) { A.a1 = 1; log('alr', 'Últimos 60 segundos.'); }
+  if (G.t <= 600 && !A.a10) { A.a10 = 1; log('alr', 'Temperatura do Core crítica: 10 minutos.'); S.alarm(); hackerChat('10 minutos restantes. Já começou a suar?', true); }
+  if (G.t <= 300 && !A.a5) { A.a5 = 1; log('alr', '5 minutos para o buffer overflow.'); S.alarm(); hackerChat(HACKER_LOW_TIME[0], true); }
+  if (G.t <= 120 && !A.a2) { A.a2 = 1; log('alr', '2 minutos para o colapso! NullSet acelerando ataque.'); S.alarm(); hackerChat(HACKER_LOW_TIME[1], true); }
+  if (G.t <= 60 && !A.a1) { A.a1 = 1; log('alr', 'Últimos 60 segundos.'); S.alarm(); hackerChat(HACKER_LOW_TIME[2], true); }
+  if (G.t <= 120 && G.t > 0 && G.t % 30 === 0) S.alarm();
 }
-function cost(s) { if (G.pres) return; G.t = Math.max(0, G.t - s); drawClock(); alerts(); if (G.t <= 0) end(false); }
+function cost(s) { if (G.pres) return; G.t = Math.max(0, G.t - s); drawClock(); alerts(); updThreat(); if (G.t <= 0) end(false); }
 
 /* ---------- nó ---------- */
 function drawBar() {
@@ -213,7 +343,7 @@ function build(L, st) {
       const tr = mk('tr'); row.forEach(x => tr.appendChild(mk('td', '', x ? 'V' : 'F')));
       const td = mk('td'), btn = mk('button', 'c'); btn.type = 'button';
       const paint = () => { const v = G.resp[k]; btn.textContent = v === null ? '?' : v ? 'V' : 'F'; btn.className = 'c' + (v === null ? '' : v ? ' v' : ' f'); btn.setAttribute('aria-label', `Linha ${k + 1}: L = ${btn.textContent}`); };
-      btn.onclick = () => { const v = G.resp[k]; G.resp[k] = v === null ? true : v ? false : null; paint(); S.click(); };
+      btn.onclick = () => { const v = G.resp[k]; G.resp[k] = v === null ? true : v ? false : null; paint(); S.click(); if (G) G.lastAction = Date.now(); };
       paint(); td.appendChild(btn); tr.appendChild(td); t.appendChild(tr);
     });
     wrap.appendChild(t); b.appendChild(wrap); b.appendChild(goBtn('Validar tabela'));
@@ -223,7 +353,7 @@ function build(L, st) {
     L.items.forEach(x => {
       const c = mk('button', 'chip' + (G.resp.has(x) ? ' on' : ''), '10.0.0.' + x); c.type = 'button';
       c.setAttribute('aria-pressed', String(G.resp.has(x)));
-      c.onclick = () => { G.resp.has(x) ? G.resp.delete(x) : G.resp.add(x); c.classList.toggle('on'); c.setAttribute('aria-pressed', String(G.resp.has(x))); S.click(); };
+      c.onclick = () => { G.resp.has(x) ? G.resp.delete(x) : G.resp.add(x); c.classList.toggle('on'); c.setAttribute('aria-pressed', String(G.resp.has(x))); S.click(); if (G) G.lastAction = Date.now(); };
       box.appendChild(c);
     });
     b.appendChild(box); b.appendChild(goBtn('Aplicar regra'));
@@ -233,7 +363,8 @@ function build(L, st) {
       const lab = mk('label'); lab.htmlFor = 'f' + k; lab.appendChild(document.createTextNode(f.label + ' ='));
       const inp = mk('input'); inp.type = 'text'; inp.id = 'f' + k; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.spellcheck = false;
       if (st.solved) inp.value = C.nf(f.ans, 4);
-      inp.onfocus = () => { lastField = inp; };
+      inp.onfocus = () => { lastField = inp; if (G) G.lastAction = Date.now(); };
+      inp.oninput = () => { if (G) G.lastAction = Date.now(); };
       inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
       lab.appendChild(inp); box.appendChild(lab);
     });
@@ -244,7 +375,7 @@ function build(L, st) {
     const rg = mk('input'); rg.type = 'range'; rg.id = 'rg'; rg.min = L.min; rg.max = L.max; rg.step = L.step; rg.value = st.solved ? L.xv : 0;
     rg.setAttribute('aria-label', 'Rotação do cooler, em centenas de RPM');
     const lab = mk('p', 'dim');
-    const upd = () => { const x = +rg.value; lab.textContent = `x = ${C.nf(x, 1)} (×100 RPM)`; if (L.readout) $('#tv').textContent = C.nf(L.f(x), 2); };
+    const upd = () => { const x = +rg.value; lab.textContent = `x = ${C.nf(x, 1)} (×100 RPM)`; if (L.readout) $('#tv').textContent = C.nf(L.f(x), 2); if (G) G.lastAction = Date.now(); };
     b.appendChild(big); b.appendChild(rg); b.appendChild(lab); upd(); rg.oninput = upd;
     b.appendChild(goBtn('Travar rotação'));
   } else if (L.kind === 'mc') {
@@ -272,6 +403,7 @@ function acts() {
 }
 function submit(mcIdx) {
   if (!G || G.over) return;
+  G.lastAction = Date.now();
   const k = G.i, L = G.lv[k], st = G.st[k]; if (st.solved) return;
   let resp;
   if (L.kind === 'truth') { if (G.resp.some(v => v === null)) { fb('Preencha todas as linhas da coluna L antes de validar.', 'hintm'); return; } resp = G.resp.slice(); }
@@ -290,28 +422,38 @@ function nodeWin() {
   const k = G.i, st = G.st[k]; st.solved = true;
   S.ok(); fx('ok');
   log('ok', `Nó ${k + 1} estabilizado.`);
-  if (Math.random() < 0.45) setTimeout(() => { if (G && !G.over) log('nul', pickR(QUIPS)); }, 600);
+  const qmsg = pickR(HACKER_QUIPS);
+  if (Math.random() < 0.65) {
+    setTimeout(() => { if (G && !G.over) { log('nul', qmsg); hackerChat(qmsg, false); } }, 500);
+  }
   render();
+  updThreat();
   $('#nx').focus();
 }
 function nodeFail(msg, mcIdx) {
   const k = G.i, st = G.st[k]; st.errs++; G.errs++;
   S.err(); fx('bad');
   if (G.over) return;
-  log('nul', pickR(TAUNTS));
+  const taunt = pickR(HACKER_TAUNTS);
+  log('nul', taunt);
+  hackerChat(taunt, true);
   if (mcIdx !== undefined) { const b = $(`#box [data-k="${mcIdx}"]`); if (b) b.classList.add('x'); }
   cost(G.D.pen);
   if (G.over) return;
   fb(`Resposta incorreta. ${msg || ''}${G.pres ? '' : ` (−${fmt(G.D.pen)})`}${st.errs === 3 && !G.pres ? ' A resolução comentada está disponível.' : ''}`, 'badm');
   acts();
+  updThreat();
 }
 function useHint() {
   const st = G.st[G.i]; if (st.hinted || st.solved) return;
   st.hinted = true; G.hints++; S.hint();
   $('#hintTxt').hidden = false;
-  log('nul', pickR(HINTQ));
+  const hmsg = pickR(HACKER_HINTS);
+  log('nul', hmsg);
+  hackerChat(hmsg, true);
   cost(G.D.hint); if (G.over) return;
   acts();
+  updThreat();
 }
 function toggleSol() {
   const k = G.i, st = G.st[k];
@@ -320,6 +462,7 @@ function toggleSol() {
     cost(G.D.sol); if (G.over) return;
     G.sols++; st.solved = true; st.viaSol = true; st.solOpen = true;
     log('sys', 'Resolução de emergência aplicada. Penalidade registrada.');
+    hackerChat(pickR(HACKER_SOLS), true);
     render(); return;
   }
   st.solOpen = !st.solOpen; $('#sol').hidden = !st.solOpen; acts();
@@ -347,12 +490,14 @@ function end(win) {
     $('#ek').textContent = 'Contador desarmado';
     $('#et').textContent = 'NullSet neutralizado';
     $('#em').textContent = `O contador congela em ${fmt(G.t)}. O Protocolo de Colapso Lógico é purificado, as tabelas booleanas voltam ao normal e os painéis da Nexus Corp ficam verdes, um a um. No terminal, uma última linha do NullSet: “Dessa vez, SysAdmin.”`;
+    hackerChat('Dessa vez você neutralizou o NullSet... Mas os data centers nunca estarão 100% seguros.', true);
   } else {
     $('#ek').textContent = 'Tempo esgotado';
     $('#et').textContent = 'Buffer overflow no Core';
     $('#em').textContent = `00:00. O Core principal sofre o estouro de memória e, nesta história, os data centers do mundo apagam em sequência. O NullSet assina o log: “Lógica é tudo, SysAdmin.” Você estabilizou ${solvedN} de 9 nós. Abra a resolução comentada dos próximos e tente de novo.`;
+    hackerChat('Buffer overflow no Core! O sistema agora pertence ao NullSet. Até a próxima, SysAdmin.', true);
   }
-  const rank = !win || G.pres ? '—' : G.t > 1800 && !G.sols ? 'Arquiteto lendário' : G.t > 900 ? 'SysAdmin sênior' : 'Sobrevivente';
+  const rank = !win || G.pres ? '—' : G.t > 450 && !G.sols ? 'Arquiteto lendário' : G.t > 180 ? 'SysAdmin sênior' : 'Sobrevivente';
   const items = [['Tempo restante', fmt(G.t)], ['Nós estabilizados', solvedN + ' de 9'], ['Erros', G.errs], ['Dicas', G.hints], ['Resoluções liberadas', G.sols], ['Dificuldade', G.D.n], ['Código da partida', G.code]];
   if (win && !G.pres) items.unshift(['Patente', rank]);
   $('#stats').innerHTML = items.map(([a, b]) => `<div><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join('');
@@ -407,7 +552,8 @@ function calcUpd() {
 }
 
 /* ---------- eventos ---------- */
-document.addEventListener('pointerdown', () => S.init(), { once: true });
+document.addEventListener('pointerdown', () => { S.init(); if (G) G.lastAction = Date.now(); });
+document.addEventListener('keydown', () => { if (G) G.lastAction = Date.now(); });
 $$('[data-d]').forEach(b => { b.onclick = () => start(+b.dataset.d); });
 $('#bScores').onclick = () => { const s = $('#scores'), open = s.hidden; s.hidden = !open; $('#bScores').setAttribute('aria-expanded', String(open)); $('#bScores').textContent = open ? 'Ocultar placar' : 'Ver placar'; if (open) drawStartScores(1); };
 $('#pgo').onclick = enterPhase;
@@ -419,7 +565,11 @@ $('#pv').onclick = prev;
 $('#bPause').onclick = togglePause;
 $('#bSom').onclick = () => { S.init(); prefs.som = !prefs.som; savePrefs(); S.music(prefs.som && G && !G.over); updTools(); };
 $('#bTrilha').onclick = () => { S.init(); prefs.trilha = !prefs.trilha; savePrefs(); S.music(prefs.trilha && G && !G.over); updTools(); };
-$('#ci').oninput = calcUpd;
+$('#bVoz').onclick = () => {
+  prefs.voz = !prefs.voz; savePrefs(); updTools();
+  if (prefs.voz) HackerVoice.speak('Canal de voz do NullSet reativado.');
+};
+$('#ci').oninput = () => { calcUpd(); if (G) G.lastAction = Date.now(); };
 $('#ci').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = calcUpd(); if (isFinite(v)) { ansCalc = v; histCalc = [v, ...histCalc.filter(x => x !== v)].slice(0, 6); drawHist(); } } if (e.key === 'Escape') toggleCalc(false); };
 $('#bSave').onclick = () => {
   const nm = $('#nm').value.trim().slice(0, 12) || 'SysAdmin';
@@ -430,7 +580,7 @@ $('#bSave').onclick = () => {
 $('#nm').onkeydown = e => { if (e.key === 'Enter' && !$('#bSave').disabled) $('#bSave').click(); };
 $('#again').onclick = () => start(G.d, '', G.pres);
 $('#same').onclick = () => start(G.d, G.code, G.pres);
-$('#home').onclick = () => { $('#code').value = ''; document.documentElement.classList.remove('pres'); G = null; show('s-start'); };
+$('#home').onclick = () => { $('#code').value = ''; document.documentElement.classList.remove('pres'); document.body.classList.remove('playing'); G = null; show('s-start'); };
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target.matches('input[type=text],textarea')) return;

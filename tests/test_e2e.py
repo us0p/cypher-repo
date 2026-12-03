@@ -104,7 +104,7 @@ with sync_playwright() as p:
     for i in range(3):
         page.fill('#f0', wrong); page.click('#box .go')
     t1 = page.evaluate("CYPHER.G.t")
-    check(t0 - t1 >= 540 and t0 - t1 < 560, f'3 erros descontam 9 min no difícil ({t0}->{t1})')
+    check(t0 - t1 >= 260 and t0 - t1 <= 280, f'3 erros descontam tempo no difícil ({t0}->{t1})')
     check(page.evaluate("CYPHER.G.errs") == 3, 'conta 3 erros')
     check('incorreta' in page.inner_text('#fb'), 'mensagem de erro')
     check(page.is_visible('#sb') and 'liberar' in page.inner_text('#sb'), 'botão de resolução paga aparece após 3 erros')
@@ -112,7 +112,7 @@ with sync_playwright() as p:
     page.click('#sb')
     check(page.evaluate("CYPHER.G.st[2].solved && CYPHER.G.st[2].viaSol"), 'nó liberado pela resolução')
     check(page.is_visible('#sol'), 'resolução visível')
-    check(t1 - page.evaluate("CYPHER.G.t") >= 180, 'resolução custa 3 min')
+    check(t1 - page.evaluate("CYPHER.G.t") >= 90, 'resolução custa tempo')
     # dica
     page.click('#nx'); page.click('#hb')
     check(page.is_visible('#hintTxt') and page.evaluate("CYPHER.G.hints") == 1, 'dica exibida e contada')
@@ -145,12 +145,12 @@ with sync_playwright() as p:
     page.goto(URL, wait_until='domcontentloaded'); page.check('#pres'); page.fill('#code', 'APRES1'); page.click('[data-d="1"]'); page.click('#pgo')
     check(page.evaluate("CYPHER.G.paused") and page.is_visible('#bPause'), 'apresentação começa pausada')
     page.wait_for_timeout(500)
-    check(page.evaluate("CYPHER.G.t") == 3600, 'relógio parado em pausa')
+    check(page.evaluate("CYPHER.G.t") == 900, 'relógio parado em pausa')
     page.keyboard.press('n'); check(page.evaluate("CYPHER.G.i") == 1, 'N avança')
     page.keyboard.press('b'); check(page.evaluate("CYPHER.G.i") == 0, 'B volta')
     page.keyboard.press('s'); check(page.is_visible('#sol'), 'S abre a resolução')
     page.keyboard.press('p'); page.wait_for_timeout(600)
-    check(page.evaluate("CYPHER.G.t") < 3600, 'P retoma o relógio')
+    check(page.evaluate("CYPHER.G.t") < 900, 'P retoma o relógio')
     page.fill_count = 0
     page.locator('#box .c').first.click()
     page.locator('#bar i').nth(5).click(); check(page.evaluate("CYPHER.G.i") == 5, 'barra de progresso salta de nó')
